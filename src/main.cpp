@@ -6239,7 +6239,7 @@ namespace online {
                     ++skippedBad;
                     continue;
                 }
-                auto file = web::WebRequest().timeout(std::chrono::seconds(60)).userAgent("ClickBeforeFrames").followRedirects(true).getSync(o.url);
+                auto file = web::WebRequest().timeout(asp::Duration::fromSecs(60)).userAgent("ClickBeforeFrames").followRedirects(true).getSync(o.url);
                 if (!file.ok()) {
                     continue;
                 }
@@ -6295,7 +6295,7 @@ namespace online {
                 std::filesystem::create_directories(dir, ec);
                 std::filesystem::remove(dir / fmt::format("{}.gdr", levelId), ec);
                 std::filesystem::remove(dir / fmt::format("{}.gdr.json", levelId), ec);
-                (void)file::writeBinarySafe(path, ByteSpan(best.data));
+                (void)file::writeBinarySafe(path.string(), ByteSpan(best.data));
                 if (best.m.author.empty()) {
                     best.m.author = best.o.author;
                 }
@@ -6489,7 +6489,7 @@ namespace online {
         std::filesystem::path dir = macroDir();
         OnlineMacro o = c.o;
         std::thread([levelId, o, dir] {
-            auto file = web::WebRequest().timeout(std::chrono::seconds(60)).userAgent("ClickBeforeFrames").followRedirects(true).getSync(o.url);
+            auto file = web::WebRequest().timeout(asp::Duration::fromSecs(60)).userAgent("ClickBeforeFrames").followRedirects(true).getSync(o.url);
             if (!file.ok()) {
                 queueInMainThread([o] { say("autoplay: couldn't download {} from {}", o.file, o.source); });
                 return;
@@ -6515,7 +6515,7 @@ namespace online {
             std::filesystem::create_directories(dir, ec);
             std::filesystem::remove(dir / fmt::format("{}.gdr", levelId), ec);
             std::filesystem::remove(dir / fmt::format("{}.gdr.json", levelId), ec);
-            (void)file::writeBinarySafe(dir / fmt::format("{}{}", levelId, json ? ".gdr.json" : ".gdr"), ByteSpan(data));
+            (void)file::writeBinarySafe((dir / fmt::format("{}{}", levelId, json ? ".gdr.json" : ".gdr")).string(), ByteSpan(data));
             std::string credit = fmt::format("{} by {} ({}, GD {:.4f})", o.file, o.author.empty() ? m->author : o.author, o.source, m->gameVersion);
             Macro got = std::move(*m);
             queueInMainThread([got, credit, levelId, o] {
@@ -12377,7 +12377,7 @@ private:
     void onMacros(CCObject*) {
         std::error_code ec;
         std::filesystem::create_directories(macroDir(), ec);
-        file::openFolder(macroDir());
+        file::openFolder(macroDir().string());
     }
 
     void onTakeOver(CCObject*) {
@@ -12709,7 +12709,7 @@ class $modify(BufPlayLayer, PlayLayer) {
         finishDrift(" (died)");
     }
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         // v2.99.6: the last level was replaced without being quit (seen with Versus, which
         // opens levels on its own). Its nodes are already freed, and the new level can even
         // be created at the same address, so `buf.owner == this` matched during loading and
@@ -12718,7 +12718,7 @@ class $modify(BufPlayLayer, PlayLayer) {
         if (buf.owner) {
             forgetLeftLevel();
         }
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) {
+        if (!PlayLayer::init(level, dontCreateObjects)) {
             return false;
         }
         dropGhosts();
@@ -13501,7 +13501,7 @@ namespace {
                 return fail("The latest release has no .geode file yet.");
             }
             auto file = web::WebRequest()
-                .timeout(std::chrono::seconds(120))
+                .timeout(asp::Duration::fromSecs(120))
                 .userAgent("ClickBeforeFrames")
                 .followRedirects(true)
                 .getSync(url);
@@ -13652,7 +13652,7 @@ namespace {
             if (latest.isErr()) {
                 // a release named something else: the version inside its .geode decides
                 auto file = web::WebRequest()
-                    .timeout(std::chrono::seconds(60))
+                    .timeout(asp::Duration::fromSecs(60))
                     .userAgent("ClickBeforeFrames")
                     .followRedirects(true)
                     .getSync(url);
